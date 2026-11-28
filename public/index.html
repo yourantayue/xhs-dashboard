@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书爆款内容工作台</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark">爆</div>
+      <div class="brand-text">
+        <h1>小红书爆款内容工作台</h1>
+        <p>VIRAL CONTENT INTELLIGENCE</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="source-pill" id="sourcePill">
+        <span class="dot" id="sourceDot"></span>
+        <span id="sourceText">加载中</span>
+      </span>
+      <button class="btn" id="btnDemo">示例数据</button>
+      <button class="btn primary" id="btnCollect">立即采集</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">今日收录</div>
+      <div class="kpi-value" id="kpiToday">0<small>条</small></div>
+      <div class="kpi-note">今天新采到的笔记</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">有效爆款</div>
+      <div class="kpi-value" id="kpiViral">0<small>条</small></div>
+      <div class="kpi-note">爆款分 ≥ 80</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">监测关键词</div>
+      <div class="kpi-value" id="kpiKw">0<small>个</small></div>
+      <div class="kpi-note">采集任务使用的词</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">平均爆款分</div>
+      <div class="kpi-value" id="kpiAvg">0</div>
+      <div class="kpi-note" id="kpiAvgNote">库存 0 条笔记</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-panel="library">爆款内容库</button>
+    <button class="tab" data-panel="demand">搜索需求机会</button>
+    <button class="tab" data-panel="scripts">爆款话术沉淀</button>
+    <button class="tab" data-panel="runs">运行记录</button>
+    <button class="tab" data-panel="settings">任务设置</button>
+  </div>
+
+  <section class="panel on" id="panel-library">
+    <div class="toolbar">
+      <div class="chip-group" id="typeFilter">
+        <button class="chip on" data-type="all">全部形式</button>
+        <button class="chip" data-type="normal">图文</button>
+        <button class="chip" data-type="video">视频</button>
+      </div>
+      <div class="chip-group" id="sortFilter">
+        <button class="chip on" data-sort="score">按爆款分</button>
+        <button class="chip" data-sort="liked">按点赞</button>
+        <button class="chip" data-sort="time">按采集时间</button>
+        <button class="chip" data-sort="velocity">按增速</button>
+      </div>
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="搜索标题、作者、关键词">
+      </div>
+    </div>
+    <div id="notesGrid" class="notes-grid"></div>
+    <div id="notesEmpty" class="empty" style="display:none">
+      <h3>还没有数据</h3>
+      <p>点击右上角「立即采集」，或先在「任务设置」里填入 TikHub API Key。</p>
+      <button class="btn primary" id="btnCollect2">立即采集</button>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-demand">
+    <div class="card">
+      <h2>搜索需求机会</h2>
+      <div class="sub">采集时同步抓取核心词的搜索联想词，用来判断用户真实在搜什么。</div>
+      <div class="demand-list" id="demandList"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-scripts">
+    <div class="card">
+      <h2>爆款话术沉淀</h2>
+      <div class="sub">把高互动笔记的结构拆成可复用的组件，写新内容时直接取用。</div>
+      <div class="script-cols" id="scriptCols"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-runs">
+    <div class="card">
+      <h2>运行记录</h2>
+      <div class="sub">每次采集的关键词、新增数量和耗时。</div>
+      <table>
+        <thead>
+          <tr><th>时间</th><th>关键词</th><th>新增</th><th>更新</th><th>错误</th><th>耗时</th></tr>
+        </thead>
+        <tbody id="runsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-settings">
+    <div class="card">
+      <h2>采集关键词</h2>
+      <div class="sub" id="kwSub">每次「立即采集」会按这些词逐个搜索。建议不超过 6 个，避免消耗过快。</div>
+      <div class="kw-list" id="kwList"></div>
+      <div class="kw-add-row">
+        <input type="text" id="kwInput" placeholder="输入新关键词后回车">
+        <button class="btn" id="btnAddKw">添加关键词</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>TikHub API Key</h2>
+      <div class="sub">在 tikhub.io 注册后获取。Key 只保存在本机 data/config.json，不会上传。</div>
+      <div class="field">
+        <label>API Key</label>
+        <input type="password" id="keyInput" placeholder="Bearer token">
+        <div class="hint" id="keyHint">尚未配置，当前展示的是示例数据</div>
+      </div>
+      <button class="btn primary" id="btnSaveKey">保存 Key</button>
+    </div>
+
+    <div class="card">
+      <h2>手动录入</h2>
+      <div class="sub">遇到不错的笔记，可以手动加进来一起比较。</div>
+      <button class="btn" id="btnOpenAdd">添加一条笔记</button>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <h3>添加笔记</h3>
+    <div class="field">
+      <label>标题</label>
+      <input type="text" id="addTitle" placeholder="笔记标题">
+    </div>
+    <div class="field">
+      <label>作者 / 关键词</label>
+      <div class="row-2">
+        <input type="text" id="addAuthor" placeholder="作者">
+        <input type="text" id="addKeyword" placeholder="关键词">
+      </div>
+    </div>
+    <div class="field">
+      <label>互动数据</label>
+      <div class="row-2">
+        <input type="text" id="addLiked" placeholder="点赞">
+        <input type="text" id="addCollected" placeholder="收藏">
+      </div>
+    </div>
+    <div class="field">
+      <label>链接（可选）</label>
+      <input type="text" id="addUrl" placeholder="https://www.xiaohongshu.com/explore/...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" id="btnCancelAdd">取消</button>
+      <button class="btn primary" id="btnSubmitAdd">保存</button>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

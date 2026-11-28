@@ -1,0 +1,86 @@
+name: 构建并部署工作台
+
+# 触发方式：
+#   1. 推送到 main → 重新构建部署
+#   2. 手动点 Run workflow → 先采集再部署
+#   3. 每天定时 → 自动采集，把数据提交回仓库，再部署
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # UTC 01:10 = 北京时间 09:10
+    - cron: "10 1 * * *"
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      # 只有定时/手动触发才采集；普通 push 直接用仓库里的数据
+      - name: 采集最新数据
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          TIKHUB_API_KEY: ${{ secrets.TIKHUB_API_KEY }}
+        run: |
+          if [ -z "$TIKHUB_API_KEY" ]; then
+            echo "::notice::未配置 TIKHUB_API_KEY secret，跳过采集，使用现有数据部署"
+            exit 0
+          fi
+          node scripts/collect.mjs
+
+      - name: 提交数据变更
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          if git diff --quiet -- data/store.json; then
+            echo "数据没有变化，跳过提交"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/store.json
+          git commit -m "chore: 自动采集 $(date -u '+%Y-%m-%d %H:%M UTC') [skip ci]"
+          # 本地可能也提交过，先同步再推，避免 non-fast-forward
+          if ! git pull --rebase --autostash --quiet; then
+            echo "::warning::与远端不同步，本次数据没存回仓库（页面仍会用刚采到的数据构建）"
+            git rebase --abort 2>/dev/null || true
+            exit 0
+          fi
+          git push
+
+      - name: 导出静态快照
+        run: node scripts/build-static.mjs
+
+      - uses: actions/configure-pages@v5
+        with:
+          # 仓库还没开 Pages 时自动帮你开，省一步手动配置
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

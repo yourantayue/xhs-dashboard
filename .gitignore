@@ -1,0 +1,11 @@
+# 本机私有配置，绝对不要提交
+data/config.json
+data/server.log
+data/server.pid
+
+# 构建产物（GitHub Actions 会重新生成）
+dist/
+
+.DS_Store
+node_modules/
+*.log
