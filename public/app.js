@@ -89,13 +89,14 @@ function applyStaticMode() {
   const kwSub = $("#kwSub");
   if (kwSub) kwSub.textContent = "这些是采集时使用的关键词。要改就在本地工作台改，重新导出后这里会跟着变。";
 
-  // 顶部提示条
-  const builtAt = window.__STATIC_BUILT_AT__;
+  // 顶部提示条：时间口径跟右上角徽章保持一致，都用「数据采集时间」，
+  // 避免出现「构建 1 分钟前 / 数据 10 小时前」两个数字打架。
+  const dataAt = state.data?.meta?.lastRun;
   const bar = document.createElement("div");
   bar.className = "static-bar";
   bar.innerHTML = `
     <span class="static-dot"></span>
-    <span>只读快照 · ${builtAt ? esc(timeAgo(builtAt)) + "构建" : "静态导出"}</span>
+    <span>只读快照 · ${dataAt ? "数据更新于 " + esc(timeAgo(dataAt)) : "示例数据"}</span>
     <span class="static-sep"></span>
     <span class="static-note">采集、删除、改关键词请在本地工作台操作，更新后重新导出即可</span>`;
   document.body.insertBefore(bar, document.body.firstChild);
